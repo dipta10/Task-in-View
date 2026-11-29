@@ -32,6 +32,13 @@
           <input id="duration" type="number" min="0.5" max="30" step="0.5" value="2.5" required disabled aria-label="Reminder duration in seconds">
           <span aria-hidden="true">sec</span>
         </div>
+        <div>
+          <label class="form-row">
+            <input id="dismiss-on-escape" type="checkbox" disabled aria-describedby="escape-help">
+            Press Esc to dismiss
+          </label>
+          <small id="escape-help">When enabled, the banner takes keyboard focus while visible.</small>
+        </div>
         <div class="form-row">
           <button id="start" class="primary" type="submit" disabled>Start</button>
           <button id="preview" type="button" disabled>Preview</button>

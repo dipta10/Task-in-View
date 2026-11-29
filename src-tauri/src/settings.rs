@@ -8,6 +8,8 @@ pub struct Settings {
     minutes: u16,
     #[serde(default = "default_duration_ms")]
     duration_ms: u16,
+    #[serde(default)]
+    dismiss_on_escape: bool,
 }
 
 impl Default for Settings {
@@ -17,6 +19,7 @@ impl Default for Settings {
             selected: None,
             minutes: 5,
             duration_ms: default_duration_ms(),
+            dismiss_on_escape: false,
         }
     }
 }

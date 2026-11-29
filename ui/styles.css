@@ -40,7 +40,7 @@ label[for="task-title"], legend { font-weight: 650; }
 
 input, button { font: inherit; }
 
-input:not([type="radio"]), button {
+input:not([type="radio"]):not([type="checkbox"]), button {
   min-height: 40px;
   border: 1px solid var(--border);
   border-radius: 7px;
@@ -73,7 +73,9 @@ legend { margin-bottom: 8px; padding: 0; }
 
 #tasks label span { overflow-wrap: anywhere; }
 
-input[type="radio"] { accent-color: var(--accent); flex: none; }
+input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); flex: none; }
+
+#escape-help { color: var(--muted); }
 
 .remove-task { min-width: 34px; min-height: 34px; padding: 0 6px; border-color: transparent; background: transparent; font-size: 19px; }
 

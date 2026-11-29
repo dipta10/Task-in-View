@@ -9,13 +9,14 @@ const empty = document.querySelector('#empty');
 const reminder = document.querySelector('#reminder');
 const minutes = document.querySelector('#minutes');
 const duration = document.querySelector('#duration');
+const dismissOnEscape = document.querySelector('#dismiss-on-escape');
 const start = document.querySelector('#start');
 const preview = document.querySelector('#preview');
 const status = document.querySelector('#status');
 const error = document.querySelector('#error');
 const saveError = document.querySelector('#save-error');
 
-let settings = { tasks: [], selected: null, minutes: 5, duration_ms: 2500 };
+let settings = { tasks: [], selected: null, minutes: 5, duration_ms: 2500, dismiss_on_escape: false };
 let running = false;
 let busy = false;
 let canSave = true;
@@ -44,6 +45,7 @@ function renderControls() {
   taskList.disabled = editingLocked;
   minutes.disabled = editingLocked;
   duration.disabled = busy;
+  dismissOnEscape.disabled = busy;
   start.disabled = busy || !hasSelection;
   start.formNoValidate = running;
   preview.disabled = busy || !hasSelection;
@@ -142,6 +144,16 @@ function saveDuration() {
 
 minutes.addEventListener('change', saveMinutes);
 duration.addEventListener('change', saveDuration);
+dismissOnEscape.addEventListener('change', async () => {
+  settings.dismiss_on_escape = dismissOnEscape.checked;
+  persist();
+  try {
+    await invoke('set_dismiss_on_escape', { enabled: dismissOnEscape.checked });
+  } catch (message) {
+    error.textContent = String(message);
+  }
+});
+
 reminder.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (busy || settings.selected === null) return;
@@ -163,6 +175,7 @@ reminder.addEventListener('submit', async (event) => {
         title: settings.tasks[settings.selected],
         minutes: settings.minutes,
         durationMs: settings.duration_ms,
+        dismissOnEscape: settings.dismiss_on_escape,
       });
       running = true;
     }
@@ -182,6 +195,7 @@ preview.addEventListener('click', async () => {
     await invoke('preview_reminder', {
       title: settings.tasks[settings.selected],
       durationMs: saveDuration(),
+      dismissOnEscape: settings.dismiss_on_escape,
     });
   } catch (message) {
     error.textContent = String(message);
@@ -202,6 +216,7 @@ async function load() {
   }
   minutes.value = settings.minutes;
   duration.value = settings.duration_ms / 1000;
+  dismissOnEscape.checked = settings.dismiss_on_escape;
   renderTasks();
 }
 

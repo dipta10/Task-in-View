@@ -1,9 +1,11 @@
-use gtk::{cairo, glib, pango, prelude::*};
+use gtk::{cairo, gdk, glib, pango, prelude::*};
 use std::{cell::Cell, ffi::c_int, time::Duration};
 
 const FADE_TIME_MS: u32 = 160;
 const LAYER_OVERLAY: c_int = 3;
 const SCREEN_EDGES: [c_int; 4] = [0, 1, 2, 3]; // Left, right, top, bottom.
+const KEYBOARD_NONE: c_int = 0;
+const KEYBOARD_EXCLUSIVE: c_int = 1;
 
 // The app already links to GTK3 through Tauri. These are the gtk-layer-shell
 // functions it needs to give a GtkWindow the Wayland layer-surface role.
@@ -18,6 +20,7 @@ unsafe extern "C" {
         anchor: glib::ffi::gboolean,
     );
     fn gtk_layer_set_exclusive_zone(window: *mut gtk::ffi::GtkWindow, zone: c_int);
+    fn gtk_layer_set_keyboard_mode(window: *mut gtk::ffi::GtkWindow, mode: c_int);
 }
 
 pub fn check_supported() -> Result<(), String> {
@@ -35,9 +38,17 @@ pub fn check_supported() -> Result<(), String> {
 #[derive(Default)]
 pub struct ReminderOverlay {
     window: Option<gtk::Window>,
+    dismiss_on_escape: bool,
 }
 
 impl ReminderOverlay {
+    pub fn set_dismiss_on_escape(&mut self, enabled: bool) {
+        self.dismiss_on_escape = enabled;
+        if let Some(window) = self.window.as_ref().filter(|window| window.is_visible()) {
+            set_keyboard_mode(window, enabled);
+        }
+    }
+
     pub fn show(&mut self, title: &str, duration: Duration) -> Result<(), String> {
         check_supported()?;
         self.dismiss();
@@ -49,11 +60,9 @@ impl ReminderOverlay {
         window.set_visual(Some(&visual));
         window.set_app_paintable(true);
         window.set_decorated(false);
-        window.set_accept_focus(false);
 
         // SAFETY: `window` is a live, unrealized GtkWindow on the GTK thread.
-        // Default keyboard mode is none. Omitting the output lets Hyprland use
-        // the focused monitor each time a fresh surface is opened.
+        // Omitting the output lets Hyprland use the focused monitor each time.
         unsafe {
             let raw = window.as_ptr();
             gtk_layer_init_for_window(raw);
@@ -64,6 +73,14 @@ impl ReminderOverlay {
             }
             gtk_layer_set_exclusive_zone(raw, -1);
         }
+        set_keyboard_mode(&window, self.dismiss_on_escape);
+        window.connect_key_press_event(|window, event| {
+            if window.accepts_focus() && event.keyval() == gdk::keys::constants::Escape {
+                window.close();
+                return glib::Propagation::Stop;
+            }
+            glib::Propagation::Proceed
+        });
 
         let label = gtk::Label::new(Some(title));
         label.set_line_wrap(true);
@@ -125,7 +142,7 @@ impl ReminderOverlay {
         glib::timeout_add_local_once(
             duration + Duration::from_millis(FADE_TIME_MS.into()),
             move || {
-                if let Some(window) = old_window.upgrade() {
+                if let Some(window) = old_window.upgrade().filter(|window| window.is_visible()) {
                     window.close();
                 }
             },
@@ -140,4 +157,15 @@ impl ReminderOverlay {
             window.close();
         }
     }
+}
+
+fn set_keyboard_mode(window: &gtk::Window, dismiss_on_escape: bool) {
+    window.set_accept_focus(dismiss_on_escape);
+    let mode = if dismiss_on_escape {
+        KEYBOARD_EXCLUSIVE
+    } else {
+        KEYBOARD_NONE
+    };
+    // SAFETY: All callers run on the GTK thread with a layer-shell window.
+    unsafe { gtk_layer_set_keyboard_mode(window.as_ptr(), mode) };
 }
