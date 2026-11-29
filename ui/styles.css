@@ -29,7 +29,14 @@ form { display: grid; gap: 10px; }
 
 label[for="task-title"], legend { font-weight: 650; }
 
-.form-row, .interval { display: flex; align-items: center; gap: 8px; }
+.form-row { display: flex; align-items: center; gap: 8px; }
+
+.timing {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) 5rem max-content;
+  align-items: center;
+  gap: 10px 8px;
+}
 
 input, button { font: inherit; }
 
@@ -52,7 +59,7 @@ button:disabled { opacity: 0.6; }
 
 #task-title { flex: 1; min-width: 0; }
 
-#minutes { width: 5rem; }
+.timing input { min-width: 0; }
 
 fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
 

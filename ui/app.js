@@ -8,13 +8,14 @@ const tasks = document.querySelector('#tasks');
 const empty = document.querySelector('#empty');
 const reminder = document.querySelector('#reminder');
 const minutes = document.querySelector('#minutes');
+const duration = document.querySelector('#duration');
 const start = document.querySelector('#start');
 const preview = document.querySelector('#preview');
 const status = document.querySelector('#status');
 const error = document.querySelector('#error');
 const saveError = document.querySelector('#save-error');
 
-let settings = { tasks: [], selected: null, minutes: 5 };
+let settings = { tasks: [], selected: null, minutes: 5, duration_ms: 2500 };
 let running = false;
 let busy = false;
 let canSave = true;
@@ -42,8 +43,10 @@ function renderControls() {
   addTask.querySelector('button').disabled = editingLocked;
   taskList.disabled = editingLocked;
   minutes.disabled = editingLocked;
+  duration.disabled = busy;
   start.disabled = busy || !hasSelection;
-  preview.disabled = !hasSelection;
+  start.formNoValidate = running;
+  preview.disabled = busy || !hasSelection;
   start.textContent = running ? 'Stop' : 'Start';
 
   const unit = settings.minutes === 1 ? 'minute' : 'minutes';
@@ -123,13 +126,31 @@ function saveMinutes() {
   }
 }
 
+function saveDuration() {
+  if (duration.validity.valid) {
+    const durationMs = Math.round(duration.valueAsNumber * 1000);
+    if (settings.duration_ms !== durationMs) {
+      settings.duration_ms = durationMs;
+      persist();
+      invoke('set_overlay_duration', { durationMs }).catch((message) => {
+        error.textContent = String(message);
+      });
+    }
+  }
+  return settings.duration_ms;
+}
+
 minutes.addEventListener('change', saveMinutes);
+duration.addEventListener('change', saveDuration);
 reminder.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (busy || settings.selected === null) return;
 
   const restoreFocus = document.activeElement === start;
-  if (!running) saveMinutes();
+  if (!running) {
+    saveMinutes();
+    saveDuration();
+  }
   busy = true;
   error.textContent = '';
   renderControls();
@@ -141,6 +162,7 @@ reminder.addEventListener('submit', async (event) => {
       await invoke('start_reminders', {
         title: settings.tasks[settings.selected],
         minutes: settings.minutes,
+        durationMs: settings.duration_ms,
       });
       running = true;
     }
@@ -154,9 +176,13 @@ reminder.addEventListener('submit', async (event) => {
 });
 
 preview.addEventListener('click', async () => {
+  if (!duration.reportValidity()) return;
   error.textContent = '';
   try {
-    await invoke('preview_reminder', { title: settings.tasks[settings.selected] });
+    await invoke('preview_reminder', {
+      title: settings.tasks[settings.selected],
+      durationMs: saveDuration(),
+    });
   } catch (message) {
     error.textContent = String(message);
   }
@@ -175,9 +201,10 @@ async function load() {
     saveError.textContent = `${message} Changes will stay in this session.`;
   }
   minutes.value = settings.minutes;
+  duration.value = settings.duration_ms / 1000;
   renderTasks();
 }
 
 load().catch((message) => {
-  error.textContent = `Could not initialize Reminder. ${message}`;
+  error.textContent = `Could not initialize Task in View. ${message}`;
 });

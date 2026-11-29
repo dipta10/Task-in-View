@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Reminder</title>
+    <title>Task in View</title>
     <link rel="stylesheet" href="styles.css">
     <script src="app.js" defer></script>
   </head>
@@ -24,10 +24,13 @@
       </fieldset>
 
       <form id="reminder" autocomplete="off">
-        <div class="interval">
+        <div class="timing">
           <label for="minutes">Remind me every</label>
           <input id="minutes" type="number" min="1" max="1440" value="5" required aria-label="Reminder interval in minutes">
           <span aria-hidden="true">min</span>
+          <label for="duration">Show reminder for</label>
+          <input id="duration" type="number" min="0.5" max="30" step="0.5" value="2.5" required disabled aria-label="Reminder duration in seconds">
+          <span aria-hidden="true">sec</span>
         </div>
         <div class="form-row">
           <button id="start" class="primary" type="submit" disabled>Start</button>

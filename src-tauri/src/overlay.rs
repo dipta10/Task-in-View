@@ -1,7 +1,6 @@
 use gtk::{cairo, glib, pango, prelude::*};
 use std::{cell::Cell, ffi::c_int, time::Duration};
 
-const HOLD_TIME: Duration = Duration::from_millis(2500);
 const FADE_TIME_MS: u32 = 160;
 const LAYER_OVERLAY: c_int = 3;
 const SCREEN_EDGES: [c_int; 4] = [0, 1, 2, 3]; // Left, right, top, bottom.
@@ -39,7 +38,7 @@ pub struct ReminderOverlay {
 }
 
 impl ReminderOverlay {
-    pub fn show(&mut self, title: &str) -> Result<(), String> {
+    pub fn show(&mut self, title: &str, duration: Duration) -> Result<(), String> {
         check_supported()?;
         self.dismiss();
 
@@ -117,14 +116,14 @@ impl ReminderOverlay {
 
         // Weak references allow Stop and a new reminder to close this surface early.
         let old_content = content.downgrade();
-        glib::timeout_add_local_once(HOLD_TIME, move || {
+        glib::timeout_add_local_once(duration, move || {
             if let Some(content) = old_content.upgrade() {
                 content.set_reveal_child(false);
             }
         });
         let old_window = window.downgrade();
         glib::timeout_add_local_once(
-            HOLD_TIME + Duration::from_millis(FADE_TIME_MS.into()),
+            duration + Duration::from_millis(FADE_TIME_MS.into()),
             move || {
                 if let Some(window) = old_window.upgrade() {
                     window.close();

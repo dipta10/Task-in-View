@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Reminder",
+  "productName": "Task in View",
   "identifier": "app.taskreminder.desktop",
   "build": {
     "frontendDist": "../ui"
@@ -9,9 +9,9 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "Reminder",
+        "title": "Task in View",
         "width": 440,
-        "height": 470,
+        "height": 510,
         "minWidth": 320,
         "minHeight": 360
       }
@@ -24,10 +24,10 @@
     "icon": ["icons/icon.png"],
     "linux": {
       "deb": {
-        "depends": ["libgtk-layer-shell0"]
+        "depends": ["libgtk-layer-shell0", "libayatana-appindicator3-1 | libappindicator3-1"]
       },
       "rpm": {
-        "depends": ["gtk-layer-shell"]
+        "depends": ["gtk-layer-shell", "libappindicator-gtk3"]
       }
     }
   }

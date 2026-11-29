@@ -1,11 +1,13 @@
 use serde::{Deserialize, Serialize};
-use std::{fs, io::ErrorKind, path::PathBuf};
+use std::{fs, io::ErrorKind, path::PathBuf, time::Duration};
 
 #[derive(Deserialize, Serialize)]
 pub struct Settings {
     tasks: Vec<String>,
     selected: Option<usize>,
     minutes: u16,
+    #[serde(default = "default_duration_ms")]
+    duration_ms: u16,
 }
 
 impl Default for Settings {
@@ -14,6 +16,7 @@ impl Default for Settings {
             tasks: Vec::new(),
             selected: None,
             minutes: 5,
+            duration_ms: default_duration_ms(),
         }
     }
 }
@@ -21,6 +24,7 @@ impl Default for Settings {
 impl Settings {
     fn validate(&self) -> Result<(), String> {
         validate_interval(self.minutes)?;
+        validate_duration(self.duration_ms)?;
         for task in &self.tasks {
             validate_title(task)?;
         }
@@ -43,6 +47,17 @@ pub fn validate_interval(minutes: u16) -> Result<(), String> {
         return Err("Enter a whole number from 1 to 1440 minutes.".into());
     }
     Ok(())
+}
+
+pub const fn default_duration_ms() -> u16 {
+    2500
+}
+
+pub fn validate_duration(milliseconds: u16) -> Result<Duration, String> {
+    if !(500..=30_000).contains(&milliseconds) || !milliseconds.is_multiple_of(500) {
+        return Err("Enter a duration from 0.5 to 30 seconds in half-second steps.".into());
+    }
+    Ok(Duration::from_millis(u64::from(milliseconds)))
 }
 
 pub struct SettingsFile {
