@@ -1,0 +1,183 @@
+const { invoke } = window.__TAURI__.core;
+const { listen } = window.__TAURI__.event;
+
+const addTask = document.querySelector('#add-task');
+const taskTitle = document.querySelector('#task-title');
+const taskList = document.querySelector('#task-list');
+const tasks = document.querySelector('#tasks');
+const empty = document.querySelector('#empty');
+const reminder = document.querySelector('#reminder');
+const minutes = document.querySelector('#minutes');
+const start = document.querySelector('#start');
+const preview = document.querySelector('#preview');
+const status = document.querySelector('#status');
+const error = document.querySelector('#error');
+const saveError = document.querySelector('#save-error');
+
+let settings = { tasks: [], selected: null, minutes: 5 };
+let running = false;
+let busy = false;
+let canSave = true;
+let pendingWrite = Promise.resolve();
+
+function persist() {
+  if (!canSave) return;
+
+  const snapshot = { ...settings, tasks: [...settings.tasks] };
+  pendingWrite = pendingWrite.then(async () => {
+    try {
+      await invoke('save_settings', { settings: snapshot });
+      saveError.textContent = '';
+    } catch (message) {
+      saveError.textContent = String(message);
+    }
+  });
+}
+
+function renderControls() {
+  const editingLocked = running || busy;
+  const hasSelection = settings.selected !== null;
+
+  taskTitle.disabled = editingLocked;
+  addTask.querySelector('button').disabled = editingLocked;
+  taskList.disabled = editingLocked;
+  minutes.disabled = editingLocked;
+  start.disabled = busy || !hasSelection;
+  preview.disabled = !hasSelection;
+  start.textContent = running ? 'Stop' : 'Start';
+
+  const unit = settings.minutes === 1 ? 'minute' : 'minutes';
+  status.textContent = running ? `Reminding you every ${settings.minutes} ${unit}.` : '';
+}
+
+function renderTasks() {
+  tasks.replaceChildren();
+  empty.hidden = settings.tasks.length > 0;
+
+  settings.tasks.forEach((title, index) => {
+    const row = document.createElement('li');
+    const label = document.createElement('label');
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'current-task';
+    radio.checked = settings.selected === index;
+    radio.addEventListener('change', () => {
+      settings.selected = index;
+      error.textContent = '';
+      renderControls();
+      persist();
+    });
+
+    const text = document.createElement('span');
+    text.textContent = title;
+    label.append(radio, text);
+
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'remove-task';
+    remove.textContent = '×';
+    remove.setAttribute('aria-label', `Remove ${title}`);
+    remove.addEventListener('click', () => {
+      settings.tasks.splice(index, 1);
+      if (settings.selected === index) {
+        settings.selected = settings.tasks.length ? Math.min(index, settings.tasks.length - 1) : null;
+      } else if (settings.selected !== null && settings.selected > index) {
+        settings.selected -= 1;
+      }
+      renderTasks();
+      persist();
+      const next = tasks.children[index] ?? tasks.lastElementChild;
+      (next?.querySelector('button') ?? taskTitle).focus();
+    });
+
+    row.append(label, remove);
+    tasks.append(row);
+  });
+
+  renderControls();
+}
+
+taskTitle.addEventListener('input', () => taskTitle.setCustomValidity(''));
+addTask.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const title = taskTitle.value.trim();
+  if (!title) {
+    taskTitle.setCustomValidity('Enter a task title.');
+    taskTitle.reportValidity();
+    return;
+  }
+
+  settings.tasks.push(title);
+  settings.selected = settings.tasks.length - 1;
+  taskTitle.value = '';
+  error.textContent = '';
+  renderTasks();
+  persist();
+  taskTitle.focus();
+});
+
+function saveMinutes() {
+  if (minutes.validity.valid && settings.minutes !== minutes.valueAsNumber) {
+    settings.minutes = minutes.valueAsNumber;
+    persist();
+  }
+}
+
+minutes.addEventListener('change', saveMinutes);
+reminder.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (busy || settings.selected === null) return;
+
+  const restoreFocus = document.activeElement === start;
+  if (!running) saveMinutes();
+  busy = true;
+  error.textContent = '';
+  renderControls();
+  try {
+    if (running) {
+      await invoke('stop_reminders');
+      running = false;
+    } else {
+      await invoke('start_reminders', {
+        title: settings.tasks[settings.selected],
+        minutes: settings.minutes,
+      });
+      running = true;
+    }
+  } catch (message) {
+    error.textContent = String(message);
+  } finally {
+    busy = false;
+    renderControls();
+    if (restoreFocus && document.activeElement === document.body) start.focus();
+  }
+});
+
+preview.addEventListener('click', async () => {
+  error.textContent = '';
+  try {
+    await invoke('preview_reminder', { title: settings.tasks[settings.selected] });
+  } catch (message) {
+    error.textContent = String(message);
+  }
+});
+
+async function load() {
+  await listen('reminder-error', ({ payload }) => {
+    running = false;
+    error.textContent = payload;
+    renderControls();
+  });
+  try {
+    settings = await invoke('load_settings');
+  } catch (message) {
+    canSave = false;
+    saveError.textContent = `${message} Changes will stay in this session.`;
+  }
+  minutes.value = settings.minutes;
+  renderTasks();
+}
+
+load().catch((message) => {
+  error.textContent = `Could not initialize Reminder. ${message}`;
+});

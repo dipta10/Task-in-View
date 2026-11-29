@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Reminder</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <form id="add-task" autocomplete="off">
+        <label for="task-title">Tasks</label>
+        <div class="form-row">
+          <input id="task-title" placeholder="Add a task" maxlength="120" required disabled>
+          <button type="submit" disabled>Add</button>
+        </div>
+      </form>
+
+      <fieldset id="task-list" disabled>
+        <legend>Current task</legend>
+        <ul id="tasks"></ul>
+        <p id="empty">Add a task to get started.</p>
+      </fieldset>
+
+      <form id="reminder" autocomplete="off">
+        <div class="interval">
+          <label for="minutes">Remind me every</label>
+          <input id="minutes" type="number" min="1" max="1440" value="5" required aria-label="Reminder interval in minutes">
+          <span aria-hidden="true">min</span>
+        </div>
+        <div class="form-row">
+          <button id="start" class="primary" type="submit" disabled>Start</button>
+          <button id="preview" type="button" disabled>Preview</button>
+        </div>
+      </form>
+      <p id="status" role="status"></p>
+      <p id="error" role="alert"></p>
+      <p id="save-error" role="alert"></p>
+    </main>
+  </body>
+</html>

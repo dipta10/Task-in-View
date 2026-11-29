@@ -1,0 +1,13 @@
+.reminder-shade {
+  background-color: rgba(18, 24, 19, 0.55);
+}
+
+.reminder-title {
+  background-color: #182119;
+  border-radius: 12px;
+  color: #f6f9f0;
+  font-family: Sans;
+  font-size: 56px;
+  font-weight: bold;
+  padding: 16px 24px;
+}
