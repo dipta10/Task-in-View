@@ -1,0 +1,172 @@
+<div id="reminder-overlay-mockup">
+  <section class="reminder-controls" aria-label="Reminder controls">
+    <h2>Reminder</h2>
+    <form class="reminder-add">
+      <input aria-label="New task title" name="title" placeholder="Add a task" required maxlength="120">
+      <button type="submit">Add</button>
+    </form>
+    <fieldset class="reminder-tasks">
+      <legend>Current task</legend>
+      <label><input type="radio" name="task" value="Write the project outline" checked>Write the project outline</label>
+      <label><input type="radio" name="task" value="Review the pull request">Review the pull request</label>
+    </fieldset>
+    <label class="reminder-interval">Remind me every <input type="number" min="1" max="1440" value="5" aria-label="Reminder interval in minutes"> min</label>
+    <div class="reminder-actions">
+      <button type="button" class="reminder-start">Start</button>
+      <button type="button" class="reminder-preview">Preview</button>
+    </div>
+    <p class="reminder-status" aria-live="polite"></p>
+  </section>
+  <section class="reminder-desktop" aria-label="Reminder on top of another app">
+    <div class="reminder-editor" aria-hidden="true">
+      <div class="reminder-editor-tab">outline.md</div>
+      <div class="reminder-editor-text">
+        <p># Project outline</p>
+        <p>## Goals</p>
+        <p>– Define the first milestone</p>
+        <p>– List the open questions</p>
+      </div>
+    </div>
+    <div class="reminder-veil" aria-hidden="false">
+      <p class="reminder-title">Write the project outline</p>
+    </div>
+  </section>
+</div>
+
+<style>
+  #reminder-overlay-mockup {
+    color-scheme: light dark;
+    --window: light-dark(#f5f4f0, #222521);
+    --canvas: light-dark(#fffefa, #262a25);
+    --ink: light-dark(#252a24, #f4f4e9);
+    --border: light-dark(#cecec2, #545b51);
+    --control: light-dark(#e9ebe1, #393f37);
+    --action: light-dark(#334632, #d8e8cc);
+    --action-text: light-dark(#fffefa, #1d291c);
+    display: grid;
+    grid-template-columns: minmax(14rem, 16rem) minmax(0, 1fr);
+    align-items: stretch;
+    gap: 12px;
+    color: var(--ink);
+    font: 14px/1.45 system-ui, sans-serif;
+  }
+  #reminder-overlay-mockup * { box-sizing: border-box; }
+  #reminder-overlay-mockup p, #reminder-overlay-mockup h2 { margin: 0; }
+  #reminder-overlay-mockup h2 { font-size: 20px; font-weight: 650; }
+  #reminder-overlay-mockup .reminder-controls,
+  #reminder-overlay-mockup .reminder-desktop {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--window);
+  }
+  #reminder-overlay-mockup .reminder-controls { display: grid; align-content: start; gap: 12px; padding: 16px; }
+  #reminder-overlay-mockup .reminder-add,
+  #reminder-overlay-mockup .reminder-actions,
+  #reminder-overlay-mockup .reminder-interval { display: flex; gap: 6px; align-items: center; }
+  #reminder-overlay-mockup button, #reminder-overlay-mockup input { font: inherit; color: inherit; }
+  #reminder-overlay-mockup button, #reminder-overlay-mockup input:not([type="radio"]) {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 8px;
+  }
+  #reminder-overlay-mockup input:not([type="radio"]) { background: var(--canvas); }
+  #reminder-overlay-mockup button { background: var(--control); }
+  #reminder-overlay-mockup .reminder-start { background: var(--action); color: var(--action-text); border-color: var(--action); }
+  #reminder-overlay-mockup .reminder-add input { flex: 1; min-width: 0; }
+  #reminder-overlay-mockup .reminder-interval input { width: 64px; }
+  #reminder-overlay-mockup .reminder-tasks { display: grid; gap: 5px; margin: 0; padding: 0; border: 0; min-width: 0; }
+  #reminder-overlay-mockup .reminder-tasks legend { padding: 0; margin-bottom: 4px; font-weight: 600; }
+  #reminder-overlay-mockup .reminder-tasks label { display: flex; align-items: baseline; gap: 7px; overflow-wrap: anywhere; }
+  #reminder-overlay-mockup input[type="radio"] { margin: 0; accent-color: var(--action); }
+  #reminder-overlay-mockup .reminder-status:empty { display: none; }
+  #reminder-overlay-mockup .reminder-desktop { position: relative; min-width: 0; min-height: 240px; overflow: hidden; background: var(--canvas); }
+  #reminder-overlay-mockup .reminder-editor-tab { padding: 10px 18px; background: var(--window); border-bottom: 1px solid var(--border); }
+  #reminder-overlay-mockup .reminder-editor-text { padding: 20px 18px; display: grid; gap: 6px; font: 13px/1.5 ui-monospace, monospace; }
+  #reminder-overlay-mockup .reminder-veil {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 12px;
+    background: rgb(18 24 19 / 62%);
+    pointer-events: none;
+    opacity: 1;
+    transition: opacity 160ms ease-out;
+  }
+  #reminder-overlay-mockup .reminder-veil[aria-hidden="true"] { opacity: 0; }
+  #reminder-overlay-mockup .reminder-title {
+    max-width: 100%;
+    max-height: 100%;
+    overflow-wrap: anywhere;
+    padding: 12px 18px;
+    border-radius: 8px;
+    background: #182119;
+    color: #f6f9f0;
+    text-align: center;
+    font-size: clamp(23px, 4.1vw, 46px);
+    line-height: 1.12;
+    font-weight: 700;
+    text-wrap: balance;
+  }
+  @media (max-width: 570px) {
+    #reminder-overlay-mockup { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #reminder-overlay-mockup .reminder-veil { transition: none; }
+  }
+</style>
+
+<script>
+(() => {
+  const root = document.getElementById('reminder-overlay-mockup');
+  const tasks = root.querySelector('.reminder-tasks');
+  const form = root.querySelector('.reminder-add');
+  const interval = root.querySelector('.reminder-interval input');
+  const start = root.querySelector('.reminder-start');
+  const veil = root.querySelector('.reminder-veil');
+  const title = root.querySelector('.reminder-title');
+  const status = root.querySelector('.reminder-status');
+  const selectedTitle = () => tasks.querySelector('input:checked').value;
+  let hideTimer;
+  let repeatTimer;
+
+  function showReminder(taskTitle) {
+    window.clearTimeout(hideTimer);
+    title.textContent = taskTitle;
+    veil.setAttribute('aria-hidden', 'false');
+    hideTimer = window.setTimeout(() => veil.setAttribute('aria-hidden', 'true'), 2500);
+  }
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const value = form.elements.title.value.trim();
+    if (!value) return;
+    const label = document.createElement('label');
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'task';
+    radio.value = value;
+    label.append(radio, value);
+    tasks.append(label);
+    radio.checked = true;
+    form.reset();
+  });
+
+  root.querySelector('.reminder-preview').addEventListener('click', () => showReminder(selectedTitle()));
+  start.addEventListener('click', () => {
+    if (repeatTimer !== undefined) {
+      window.clearInterval(repeatTimer);
+      repeatTimer = undefined;
+      start.textContent = 'Start';
+      status.textContent = '';
+      return;
+    }
+    if (!interval.valueAsNumber || !interval.reportValidity()) return;
+    const minutes = interval.valueAsNumber;
+    const taskTitle = selectedTitle();
+    repeatTimer = window.setInterval(() => showReminder(taskTitle), minutes * 60 * 1000);
+    start.textContent = 'Stop';
+    status.textContent = `Running every ${minutes} min`;
+  });
+})();
+</script>
