@@ -21,7 +21,9 @@ GDK_BACKEND=wayland ./src-tauri/target/linux/task-in-view
 
 ## Install for your user and launch from Rofi
 
-From the repository root, use the release executable built above or substitute the path to your [downloaded executable](https://github.com/dipta10/Task-in-View/releases/latest). This installs the executable, icon, and desktop entry for your user.
+Download the Linux x86-64 `task-in-view` executable from the [latest GitHub release](https://github.com/dipta10/Task-in-View/releases/latest) and place it in the repository root. Then run the block below from that directory to install the executable, icon, and desktop entry for your user. No `sudo` is needed.
+
+If you built the app from source instead, replace `./task-in-view` in the `install` command with `src-tauri/target/linux/task-in-view`.
 
 ```sh
 (
@@ -29,7 +31,7 @@ From the repository root, use the release executable built above or substitute t
   app_bin="$HOME/.local/bin/task-in-view"
   app_data_dir="${XDG_DATA_HOME:-$HOME/.local/share}"
 
-  install -Dm755 src-tauri/target/linux/task-in-view "$app_bin"
+  install -Dm755 ./task-in-view "$app_bin"
   install -Dm644 src-tauri/icons/icon.png \
     "$app_data_dir/icons/hicolor/64x64/apps/task-in-view.png"
   install -d "$app_data_dir/applications"
@@ -48,7 +50,7 @@ EOF
 )
 ```
 
-Open Rofi with `rofi -show drun`, search for **Task in View**, and press Enter.
+In your Hyprland session, open Rofi with `rofi -show drun`, search for **Task in View**, and press Enter. Use `drun` (desktop apps), not `run`, to find it by name.
 
 ## Install on Manjaro or Arch Linux
 
